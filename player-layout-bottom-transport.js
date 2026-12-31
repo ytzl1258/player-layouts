@@ -9,7 +9,7 @@
 
 export const name = "Standard (Bottom Transport)";
 export const author = "Yingxia";
-export const version = "4";
+export const version = "5";
 
 // ---- How it looks. Change these first. ----
 
@@ -19,10 +19,10 @@ const look = {
     back: true, toolbar: true, middle: true, lists: true, choices: true, fullScreen: true, lock: true, saveFrame: true,
     time: true,              // true or false
   },
-  // 所有底部图标统一缩小为 30pt，与倍速、字幕一致。
+  // 底部图标 32pt，播放键略大突出；顶部工具栏降到 36pt，上下尺寸拉近。
   size: {
-    back: 44, toolbar: 44, play: 30, skip: 30, lists: 30, choices: 30, fullScreen: 30, lock: 30, saveFrame: 30,
-    inlinePlay: 30, inlineSkip: 30,      // in a video's page
+    back: 40, toolbar: 36, play: 36, skip: 32, lists: 32, choices: 32, fullScreen: 32, lock: 28, saveFrame: 28,
+    inlinePlay: 32, inlineSkip: 28,      // in a video's page
   },
   // null is the usual colour: white, and red for LIVE.
   color: { icons: null, title: null, played: "#ffffff", track: "#ffffff40", live: null },
@@ -38,10 +38,10 @@ const look = {
   },
   liveBadge: 12,
   logo: 1,                   // times its usual size，保持原剧名样式与尺寸
-  margin: { top: 16, bottom: 8, horizontal: 16 },  // 底部贴紧屏幕边缘
+  margin: { top: 16, bottom: 18, horizontal: 16 },  // 底部留出 Home 指示条的距离，防误触
   inlineMargin: { top: 8, bottom: 6, horizontal: 8 },
-  gap: { toolbar: 0, lists: 0, middle: 8, rows: 6 },
-  shade: { top: 150, bottom: 180, inlineTop: 70, inlineBottom: 100 },
+  gap: { toolbar: 0, lists: 2, middle: 10, rows: 8 },
+  shade: { top: 150, bottom: 140, inlineTop: 70, inlineBottom: 80 },
 };
 
 // ---- Where everything goes. ----
@@ -82,33 +82,38 @@ export default ({ player }) => {
 
   // ---- The bottom: the seek bar and the buttons by it ----
 
-  const lists = names => HStack({ spacing: gap.lists },
-    [Next(), Episodes({ names }), Channels({ names }), Guide({ names }), BackToLive({ names })].map(part => icon(part, size.lists)),
-  ).glass(glass.lists);
+  const lists = names =>
+    [Next(), Episodes({ names }), Channels({ names }), Guide({ names }), BackToLive({ names })].map(part => icon(part, size.lists));
   // Subtitles is orange while they show, so it keeps its own colour.
   const choices = () => [
-    HStack({ spacing: gap.lists }, icon(Unmute(), size.choices), icon(Danmaku(), size.choices), Subtitles().size(size.choices),
-      icon(Speed(), size.choices), icon(Rotate(), size.choices)).glass(glass.choices),
-    icon(FullScreen(), size.fullScreen).glass(glass.fullScreen),
+    icon(Unmute(), size.choices), icon(Danmaku(), size.choices), Subtitles().size(size.choices),
+    icon(Speed(), size.choices), icon(Rotate(), size.choices), icon(FullScreen(), size.fullScreen),
   ];
 
   // Under the seek bar, left: skip back, play/pause, skip forward, lock and save frame — all at choices size.
   const leftActions = () => HStack({ spacing: gap.middle },
-    icon(SkipBack(), inline ? size.inlineSkip : size.skip).glass(glass.middle),
-    icon(PlayPause(), inline ? size.inlinePlay : size.play).glass(glass.middle).keepsPlace(),
-    icon(SkipForward(), inline ? size.inlineSkip : size.skip).glass(glass.middle),
-    icon(Lock(), size.lock).glass(glass.lock),
-    icon(SaveFrame(), size.saveFrame).glass(glass.saveFrame),
-  ).hidesWhileScrubbing();
+    icon(SkipBack(), inline ? size.inlineSkip : size.skip),
+    icon(PlayPause(), inline ? size.inlinePlay : size.play).keepsPlace(),
+    icon(SkipForward(), inline ? size.inlineSkip : size.skip),
+    icon(Lock(), size.lock),
+    icon(SaveFrame(), size.saveFrame),
+  ).glass(glass.middle).hidesWhileScrubbing();
 
   // Under the seek bar, right: the lists and choices that used to sit over the seek bar.
-  const rightActions = names => HStack({ spacing: gap.rows },
-    lists(names),
+  const rightActions = names => HStack({ spacing: gap.lists },
+    ...lists(names),
     ...choices(),
-  );
+  ).glass(glass.choices);
 
-  // One row directly below the seek bar: transport & side actions on the left, lists & choices on the right.
-  const actionRow = names => HStack({ spacing: gap.rows }, leftActions(), Spacer(), rightActions(names));
+  // One row directly below the seek bar when it fits; on narrow (portrait) screens the two
+  // capsules stack in two rows instead of being clipped.
+  const actionRow = names => ViewThatFits(
+    HStack({ spacing: gap.rows }, leftActions(), Spacer(), rightActions(names)),
+    VStack({ spacing: gap.rows },
+      HStack({ spacing: 0 }, leftActions(), Spacer()),
+      HStack({ spacing: 0 }, Spacer(), rightActions(names)),
+    ),
+  );
 
   // The time stands beside the bar (Settings › Playback): with the buttons elsewhere the bar needs one row only.
   const bar = SeekBar({ timeRow: !(player.timeBeside && ownRow), track: color.track, ...look.seekBar })
@@ -117,22 +122,22 @@ export default ({ player }) => {
   // The names go when the row is too narrow for them.
   let controls;
   if (ownRow) {
-    controls = VStack({ spacing: gap.rows }, bar, ReplayBar(), ViewThatFits(actionRow(true), actionRow(false)));
+    controls = VStack({ spacing: gap.rows }, bar, ReplayBar(), actionRow(true));
   } else if (bottom === "replay") {
-    controls = VStack({ spacing: gap.rows }, bar, ReplayBar(), ViewThatFits(actionRow(true), actionRow(false)));
+    controls = VStack({ spacing: gap.rows }, bar, ReplayBar(), actionRow(true));
   } else {
     // Live channels keep their badge beside the bar; no controls are drawn over the seek bar.
     const barRow = bottom === "live"
       ? HStack({ spacing: gap.rows }, LiveBadge().size(look.liveBadge).color(color.live), bar)
       : bar;
-    controls = VStack({ spacing: gap.rows }, barRow, ViewThatFits(actionRow(true), actionRow(false)));
+    controls = VStack({ spacing: gap.rows }, barRow, actionRow(true));
   }
 
   const badges = Tags({ look: look.badges.look, show: look.badges.show }).size(look.badges.size);
   if (look.badges.tiles !== null) badges.glass(look.badges.tiles);
 
   // SeekBar 自身上方带有较大留白，用负间距把剧名与徽章压进这段留白，紧贴进度条上方。
-  const below = VStack({ spacing: -52 },
+  const below = VStack({ spacing: inline ? -24 : -52 },
     HStack({ spacing: 0, align: "bottom" }, Logo().scale(look.logo), Spacer(), badges).hidesWhileScrubbing(),
     controls,
   );
