@@ -1,5 +1,5 @@
 // 基于 Yingxia 的 Standard 播放器布局修改：
-// 1) 播放/暂停、快退、快进、屏幕锁定、截图统一缩小到与倍速/字幕同尺寸，放在进度条左下方；
+// 1) 播放/暂停、屏幕锁定、截图放在进度条左下方（无快退/快进）；
 // 2) 下一集、选集、弹幕、字幕、倍速、旋转等放在进度条右下方；进度条上方不再放操作图标。
 // 用法：复制本文件 → 放到可访问的网址 → 在 Sources › Player Layouts 添加该网址。
 // Everything here is explained in Docs/player-layouts.md.
@@ -9,7 +9,7 @@
 
 export const name = "Standard (Bottom Transport)";
 export const author = "Yingxia";
-export const version = "5";
+export const version = "6";
 
 // ---- How it looks. Change these first. ----
 
@@ -90,11 +90,9 @@ export default ({ player }) => {
     icon(Speed(), size.choices), icon(Rotate(), size.choices), icon(FullScreen(), size.fullScreen),
   ];
 
-  // Under the seek bar, left: skip back, play/pause, skip forward, lock and save frame — all at choices size.
+  // Under the seek bar, left: play/pause, lock and save frame in one capsule (no skip buttons).
   const leftActions = () => HStack({ spacing: gap.middle },
-    icon(SkipBack(), inline ? size.inlineSkip : size.skip),
     icon(PlayPause(), inline ? size.inlinePlay : size.play).keepsPlace(),
-    icon(SkipForward(), inline ? size.inlineSkip : size.skip),
     icon(Lock(), size.lock),
     icon(SaveFrame(), size.saveFrame),
   ).glass(glass.middle).hidesWhileScrubbing();
